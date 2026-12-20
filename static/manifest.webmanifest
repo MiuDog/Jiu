@@ -1,0 +1,20 @@
+{
+  "name": "揪活動｜活動文案一鍵轉行事曆",
+  "short_name": "揪活動",
+  "description": "貼上 IG / Threads / LINE 活動公告或海報截圖，自動整理成行事曆活動並分享給朋友。",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F2F3F7",
+  "theme_color": "#161B33",
+  "lang": "zh-Hant",
+  "icons": [
+    { "src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/static/icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ],
+  "share_target": {
+    "action": "/",
+    "method": "GET",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  }
+}

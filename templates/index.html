@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>揪活動｜貼上活動文案，一鍵加入行事曆</title>
+  <!--OG_META-->
+  <meta name="theme-color" content="#161B33" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/static/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="logo" aria-label="揪活動首頁">
+      <img src="/static/icon.svg" alt="" width="30" height="30" />
+      <span>揪活動</span>
+    </a>
+    <div class="topbar-right">
+      <span id="model-badge" class="model-badge" title="AI 模型連線狀態">
+        <span class="dot" aria-hidden="true"></span><span id="model-badge-text">檢查連線</span>
+      </span>
+      <button type="button" id="open-mine-btn" class="btn btn-quiet">
+        我的日曆 <span id="mine-count" class="count hidden">0</span>
+      </button>
+    </div>
+  </header>
+
+  <div id="global-alert" class="alert alert-error hidden" role="alert"></div>
+
+  <!-- ===== 建立活動（首頁） ===== -->
+  <main id="creator-view" class="layout">
+    <section class="col-input" aria-labelledby="hero-title">
+      <h1 id="hero-title" class="hero">貼上活動公告，<br />直接進行事曆。</h1>
+      <p class="lede">IG、Threads、LINE 看到的講座、社課、聚會，丟進來就會整理好日期、地點和報名連結，順手揪朋友一起加。</p>
+
+      <div class="panel input-panel">
+        <div class="tabs" role="tablist" aria-label="輸入方式">
+          <button type="button" role="tab" id="tab-text" class="tab is-active" aria-selected="true" aria-controls="pane-text">貼文字</button>
+          <button type="button" role="tab" id="tab-image" class="tab" aria-selected="false" aria-controls="pane-image">傳海報截圖</button>
+        </div>
+
+        <div id="pane-text" role="tabpanel" aria-labelledby="tab-text">
+          <label for="post-input" class="sr-only">活動文案</label>
+          <textarea id="post-input" rows="7" placeholder="例如：下週三晚上 7 點在大仁樓 201，學長分享實習面試，直播 https://meet.google.com/..."></textarea>
+          <div class="input-tools">
+            <button type="button" id="paste-btn" class="btn btn-quiet btn-sm">從剪貼簿貼上</button>
+            <button type="button" id="clear-btn" class="btn btn-quiet btn-sm">清空</button>
+            <span id="char-count" class="muted">0 / 4000</span>
+          </div>
+        </div>
+
+        <div id="pane-image" role="tabpanel" aria-labelledby="tab-image" class="hidden">
+          <label id="dropzone" class="dropzone" for="image-input">
+            <input type="file" id="image-input" accept="image/png,image/jpeg,image/webp" class="sr-only" />
+            <span class="dz-empty">
+              <strong>點這裡選一張海報或貼文截圖</strong>
+              <span class="muted">也可以直接拖進來，或在這頁按 Ctrl+V 貼上圖片</span>
+            </span>
+            <img id="image-preview" class="hidden" alt="已選擇的海報預覽" />
+          </label>
+          <div class="input-tools">
+            <button type="button" id="image-remove-btn" class="btn btn-quiet btn-sm hidden">換一張</button>
+            <span id="image-meta" class="muted"></span>
+          </div>
+          <label for="image-note" class="field-label">補充說明（選填）</label>
+          <input type="text" id="image-note" placeholder="例如：這是學生會的公告，我要參加第二場" />
+        </div>
+
+        <div class="samples">
+          <span class="muted">沒有文案？試試看：</span>
+          <button type="button" class="chip" data-sample="lecture">系學會講座</button>
+          <button type="button" class="chip" data-sample="party">吉他社烤肉</button>
+          <button type="button" class="chip" data-sample="date">跨月日期</button>
+          <button type="button" class="chip" data-sample="missing">沒寫日期</button>
+        </div>
+
+        <button type="button" id="parse-btn" class="btn btn-primary btn-block btn-lg">整理成行事曆活動</button>
+        <p class="fine">只會呼叫 1 次 AI；日期會再用規則重算一次，抓錯會自動修正並提醒你。</p>
+      </div>
+
+      <details class="faq">
+        <summary>手機能用嗎？電腦關機還能用嗎？</summary>
+        <ul>
+          <li><strong>手機、電腦都能用</strong>：這是網頁，打開網址就能用；手機可以「加入主畫面」，用起來像 App。Android 還能從 IG／LINE 直接「分享」到揪活動。</li>
+          <li><strong>不靠你的電腦</strong>：系統放在雲端主機上，你的電腦關機，你和朋友照樣能打開分享連結。</li>
+          <li><strong>提醒交給手機行事曆</strong>：提醒寫在活動裡，由 Google／Apple 行事曆準時通知，不用一直開著這個網頁。</li>
+        </ul>
+      </details>
+    </section>
+
+    <section class="col-result" aria-live="polite">
+      <!-- 空白狀態 -->
+      <div id="empty-state" class="sheet sheet-empty">
+        <div class="sheet-rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="sheet-body">
+          <p class="empty-title">這裡會出現整理好的活動</p>
+          <p class="muted">先在左邊貼一則公告，或點一個範例試試。整理好之後每一欄都能改。</p>
+        </div>
+      </div>
+
+      <!-- 解析中 -->
+      <div id="loading-state" class="sheet hidden">
+        <div class="sheet-rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="sheet-body loading">
+          <div class="skeleton sk-date"></div>
+          <div class="skeleton sk-line"></div>
+          <div class="skeleton sk-line short"></div>
+          <p class="muted"><span id="loading-text">AI 正在讀公告</span>　<span id="loading-timer">0.0s</span></p>
+        </div>
+      </div>
+
+      <!-- 結果 -->
+      <div id="result-section" class="hidden">
+        <article class="sheet" id="event-sheet">
+          <div class="sheet-rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <div class="sheet-head">
+            <span id="pv-month" class="pv-month">11 月</span>
+            <span id="pv-countdown" class="pv-countdown">還有 9 天</span>
+          </div>
+          <div class="sheet-date">
+            <span id="pv-day" class="pv-day">25</span>
+            <span id="pv-weekday" class="pv-weekday">星期三</span>
+          </div>
+          <h2 id="pv-title" class="pv-title">活動標題</h2>
+          <dl class="pv-list">
+            <div><dt>時間</dt><dd id="pv-time">19:00 – 21:00</dd></div>
+            <div><dt>地點</dt><dd id="pv-location">-</dd></div>
+            <div id="pv-url-row"><dt>連結</dt><dd><a id="pv-url" href="#" target="_blank" rel="noopener noreferrer">-</a></dd></div>
+            <div id="pv-notes-row"><dt>備註</dt><dd id="pv-notes">-</dd></div>
+            <div><dt>提醒</dt><dd id="pv-reminder">活動前 1 小時</dd></div>
+          </dl>
+          <p id="date-check" class="date-check hidden"></p>
+        </article>
+
+        <div id="warning-box" class="alert alert-warning hidden"></div>
+
+        <div class="actions" id="main-actions">
+          <a id="google-cal-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">加入 Google 日曆</a>
+          <button type="button" id="download-ics-btn" class="btn btn-ink btn-2l">下載 .ics 檔<small>Apple／Outlook 行事曆</small></button>
+          <button type="button" id="share-btn" class="btn btn-marker">分享給朋友</button>
+        </div>
+        <div class="actions-sub">
+          <a id="outlook-cal-btn" href="#" target="_blank" rel="noopener noreferrer" class="link">用 Outlook 網頁版加入</a>
+          <button type="button" id="save-mine-btn" class="link link-btn">存到我的訂閱日曆</button>
+        </div>
+
+        <!-- 分享面板 -->
+        <div id="share-result" class="panel share-panel hidden">
+          <div class="share-grid">
+            <div>
+              <p class="share-title">連結做好了，丟進群組就行</p>
+              <p class="muted">朋友點開就能把同一場活動加進自己的行事曆，不用再貼一次。</p>
+              <div class="share-row">
+                <input type="text" id="share-url-input" readonly aria-label="分享連結" />
+                <button type="button" id="copy-share-btn" class="btn btn-ink btn-sm">複製</button>
+              </div>
+              <div class="share-buttons">
+                <a id="line-share-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-line btn-sm">傳到 LINE</a>
+                <button type="button" id="native-share-btn" class="btn btn-quiet btn-sm hidden">其他 App</button>
+                <a id="open-share-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-quiet btn-sm">預覽分享頁</a>
+              </div>
+              <p id="share-stats" class="muted small"></p>
+            </div>
+            <img id="share-qr" class="qr" alt="分享連結 QR Code，現場給朋友掃" width="132" height="132" />
+          </div>
+          <div id="dirty-bar" class="dirty-bar hidden">
+            <span>你改了活動內容，朋友看到的還是舊版本。</span>
+            <button type="button" id="update-share-btn" class="btn btn-ink btn-sm">更新分享內容</button>
+          </div>
+        </div>
+
+        <!-- 編輯 -->
+        <details class="panel edit-panel" id="edit-panel" open>
+          <summary>修改活動內容 <span class="muted">（改完上面的預覽和按鈕會跟著更新）</span></summary>
+          <form id="event-form" class="event-form" autocomplete="off">
+            <div class="field">
+              <label for="ev-title">活動名稱</label>
+              <input type="text" id="ev-title" required maxlength="200" />
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="ev-start">開始</label>
+                <input type="datetime-local" id="ev-start" required />
+              </div>
+              <div class="field">
+                <label for="ev-end">結束</label>
+                <input type="datetime-local" id="ev-end" required />
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="ev-location">地點</label>
+                <input type="text" id="ev-location" placeholder="大仁樓 201 教室／線上" />
+              </div>
+              <div class="field">
+                <label for="ev-reminder">提醒時間（由手機行事曆通知）</label>
+                <select id="ev-reminder">
+                  <option value="0">不提醒</option>
+                  <option value="15">活動前 15 分鐘</option>
+                  <option value="30">活動前 30 分鐘</option>
+                  <option value="60" selected>活動前 1 小時</option>
+                  <option value="180">活動前 3 小時</option>
+                  <option value="1440">活動前 1 天</option>
+                  <option value="2880">活動前 2 天</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="ev-url">報名／線上會議連結</label>
+              <div class="url-wrap">
+                <input type="url" id="ev-url" placeholder="https://..." />
+                <a id="ev-url-open" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-quiet btn-sm hidden">開啟</a>
+              </div>
+            </div>
+            <div class="field">
+              <label for="ev-notes">備註</label>
+              <textarea id="ev-notes" rows="2" placeholder="要帶的東西、注意事項"></textarea>
+            </div>
+            <p id="form-error" class="form-error hidden"></p>
+          </form>
+        </details>
+
+        <details id="debug-drawer" class="panel debug-drawer">
+          <summary>AI 原始輸出與解析紀錄</summary>
+          <dl class="debug-meta">
+            <div><dt>模型</dt><dd id="dbg-model">-</dd></div>
+            <div><dt>輸入方式</dt><dd id="dbg-mode">-</dd></div>
+            <div><dt>時間基準</dt><dd id="dbg-anchor">-</dd></div>
+            <div><dt>Token</dt><dd id="dbg-tokens">-</dd></div>
+            <div><dt>耗時</dt><dd id="dbg-latency">-</dd></div>
+            <div><dt>日期檢查</dt><dd id="dbg-datecheck">-</dd></div>
+          </dl>
+          <pre id="dbg-json" class="code"></pre>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== 朋友打開的分享頁 /e/{id} ===== -->
+  <main id="shared-view" class="shared hidden">
+    <p class="shared-kicker">有人揪你參加</p>
+    <article class="sheet sheet-lg">
+      <div class="sheet-rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="sheet-head">
+        <span id="sv-month" class="pv-month">-</span>
+        <span id="sv-countdown" class="pv-countdown">-</span>
+      </div>
+      <div class="sheet-date">
+        <span id="sv-day" class="pv-day">-</span>
+        <span id="sv-weekday" class="pv-weekday">-</span>
+      </div>
+      <h1 id="shared-title" class="pv-title">載入活動中</h1>
+      <dl class="pv-list">
+        <div><dt>時間</dt><dd id="shared-time">-</dd></div>
+        <div><dt>地點</dt><dd id="shared-location">-</dd></div>
+        <div id="shared-url-row"><dt>連結</dt><dd><a id="shared-url" href="#" target="_blank" rel="noopener noreferrer">-</a></dd></div>
+        <div id="shared-notes-row"><dt>備註</dt><dd id="shared-notes">-</dd></div>
+        <div><dt>提醒</dt><dd id="shared-reminder">-</dd></div>
+      </dl>
+    </article>
+
+    <div class="actions">
+      <a id="shared-google-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">加入 Google 日曆</a>
+      <a id="shared-ics-btn" href="#" class="btn btn-ink btn-2l">下載 .ics 檔<small>Apple／Outlook 行事曆</small></a>
+      <button type="button" id="shared-copy-btn" class="btn btn-marker">複製連結去揪人</button>
+    </div>
+    <div class="actions-sub">
+      <a id="shared-outlook-btn" href="#" target="_blank" rel="noopener noreferrer" class="link">用 Outlook 網頁版加入</a>
+      <button type="button" id="shared-save-btn" class="link link-btn">存到我的訂閱日曆</button>
+      <a href="/" class="link">我也要整理別的活動</a>
+    </div>
+  </main>
+
+  <!-- ===== 我的日曆抽屜 ===== -->
+  <div id="mine-backdrop" class="backdrop hidden"></div>
+  <aside id="mine-drawer" class="drawer" aria-hidden="true" aria-labelledby="mine-title" role="dialog">
+    <div class="drawer-head">
+      <h2 id="mine-title">我的訂閱日曆</h2>
+      <button type="button" id="close-mine-btn" class="btn btn-quiet btn-sm" aria-label="關閉">關閉</button>
+    </div>
+    <div id="mine-setup" class="drawer-section">
+      <p>訂閱一次就好：之後存進來的活動，會自動出現在你手機的行事曆裡，改時間也會同步。</p>
+      <button type="button" id="create-feed-btn" class="btn btn-primary btn-block">建立我的訂閱日曆</button>
+    </div>
+    <div id="mine-ready" class="drawer-section hidden">
+      <ol class="sub-steps">
+        <li>
+          <span>iPhone／Mac：</span>
+          <a id="feed-webcal-btn" href="#" class="btn btn-ink btn-sm">用 Apple 行事曆訂閱</a>
+        </li>
+        <li>
+          <span>Google 日曆：</span>
+          <a id="feed-google-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">用 Google 日曆訂閱</a>
+        </li>
+        <li>
+          <span>其他：複製網址貼到行事曆的「訂閱」或「從網址新增」</span>
+          <div class="share-row">
+            <input type="text" id="feed-url-input" readonly aria-label="訂閱網址" />
+            <button type="button" id="copy-feed-btn" class="btn btn-quiet btn-sm">複製</button>
+          </div>
+        </li>
+      </ol>
+      <p class="muted small">這組網址就是你的專屬鑰匙，不需要帳號密碼；換手機時把網址記下來即可。Google 日曆大約每幾小時同步一次。</p>
+      <h3 class="drawer-sub">已存的活動</h3>
+      <ul id="mine-list" class="mine-list"></ul>
+      <p id="mine-empty" class="muted">還沒有活動。整理好活動後按「存到我的訂閱日曆」。</p>
+    </div>
+  </aside>
+
+  <!-- 手機底部固定操作列 -->
+  <nav id="mobile-bar" class="mobile-bar hidden" aria-label="快速操作">
+    <a id="mb-google" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Google 日曆</a>
+    <button type="button" id="mb-ics" class="btn btn-ink">.ics</button>
+    <button type="button" id="mb-share" class="btn btn-marker">分享</button>
+  </nav>
+
+  <footer class="footer">
+    <span>揪活動｜TAICA 生成式 AI 期末專案</span>
+    <span>解析：Google Gemini　行事曆：RFC 5545 .ics</span>
+  </footer>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

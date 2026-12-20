@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: social-event-calendar
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_FALLBACK_MODEL
+        value: gemini-3.5-flash-lite
+      - key: PARSE_RATE_LIMIT_PER_MIN
+        value: "8"
+      - key: GEMINI_API_KEY
+        sync: false
