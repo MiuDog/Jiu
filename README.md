@@ -34,20 +34,27 @@ python -m venv .venv
 ```
 打開 `http://127.0.0.1:8000`。
 
-## 雲端部署（Render）
+## 雲端部署（Render + Neon）
 
 1. 上傳到 GitHub（`.env` 已被 `.gitignore` 排除）。
-2. Render → New → Blueprint，選這個 repo（會讀 `render.yaml`）。
-3. 填入 `GEMINI_API_KEY`；`BASE_URL` 填 Render 給的網址（例如 `https://jiu.onrender.com`）。
+2. 到 [Neon](https://neon.tech) 建立免費專案，複製連線字串（`postgresql://...?sslmode=require`）。
+3. Render → New → Blueprint，選這個 repo（會讀 `render.yaml`）。
+4. 在 Render 的 Environment 填入：
+   - `GEMINI_API_KEY`
+   - `DATABASE_URL`：Neon 的連線字串
+   - `BASE_URL`：Render 給的網址（例如 `https://social-event-calendar.onrender.com`）
+5. 部署完成後打開 `/api/health`，`"database": "postgres"` 代表已連上雲端資料庫。
 
-> 注意：Render 免費方案的磁碟在重新部署時會清空，SQLite 裡的分享連結與訂閱會消失。Demo 夠用；長期使用請掛 Render Disk 並設定 `DB_PATH`，或改用雲端資料庫。
+有設定 `DATABASE_URL` 時，分享連結和訂閱日曆存在 Neon，Render 主機休眠或重新部署都不會遺失；沒設定時改用本機 SQLite（開發與測試用）。
+
+> Render 免費方案閒置約 15 分鐘會休眠，下次開啟需等 30 秒至 1 分鐘。
 
 ## 測試與評測
 
 ```powershell
 .venv\Scripts\python -m pytest -q
 ```
-32 個自動化測試，Gemini 以假物件取代，不花額度：日期規則、校正邏輯、重試與備援、429、限流、分享編輯權限、訂閱日曆、QR、PWA。
+32 個自動化測試，Gemini 以假物件取代，不花額度（設定 `DATABASE_URL` 時改對 PostgreSQL 執行）：日期規則、校正邏輯、重試與備援、429、限流、分享編輯權限、訂閱日曆、QR、PWA。
 
 ```powershell
 .venv\Scripts\python scripts\run_eval.py

@@ -22,6 +22,7 @@ from app.calendar_service import (
 )
 from app.database import (
     add_event_to_feed,
+    backend_name,
     create_feed,
     feed_exists,
     get_shared_event,
@@ -222,6 +223,7 @@ def health_check() -> dict:
         "fallback_model": (os.getenv("GEMINI_FALLBACK_MODEL") or "gemini-3.5-flash-lite").strip(),
         "gemini_configured": configured,
         "supports_image": True,
+        "database": backend_name(),
     }
 
 
